@@ -2,7 +2,7 @@
 // Auto-discovering test runner.
 //
 // Replaces the hand-maintained `&&` chain in package.json's `test` script.
-// Every `*.mjs` directly under `scripts/` is a test/smoke entrypoint and is
+// Every `*.mjs` directly under `scripts/` (except NOT_TESTS) is a test/smoke entrypoint and is
 // run here as its own subprocess — so dropping a new `scripts/<name>.mjs`
 // file in just works, with nothing to wire by hand (issue #6).
 //
@@ -22,8 +22,12 @@ import { dirname, join, basename } from "node:path";
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const self = basename(fileURLToPath(import.meta.url));
 
+// CLI tools that live in scripts/ but are not test entrypoints: they need
+// arguments and are invoked by workflows (e.g. mcp-scorecard.yml).
+const NOT_TESTS = new Set([self, "check-scorecard-report.mjs"]);
+
 const entries = (await readdir(scriptsDir, { withFileTypes: true }))
-  .filter((entry) => entry.isFile() && entry.name.endsWith(".mjs") && entry.name !== self)
+  .filter((entry) => entry.isFile() && entry.name.endsWith(".mjs") && !NOT_TESTS.has(entry.name))
   .map((entry) => entry.name)
   .sort();
 
